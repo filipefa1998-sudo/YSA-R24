@@ -260,18 +260,28 @@ td .mut{color:var(--cream-dim);font-size:11.5px}
   /* Bottom tab bar */
   nav.tabs{
     position:fixed;left:0;right:0;bottom:0;top:auto;z-index:50;
-    background:rgba(16,27,48,.97);backdrop-filter:blur(12px);
+    background:var(--ink-2);
     border-top:1px solid var(--line);margin:0;max-width:none;
-    padding:4px 4px calc(4px + env(safe-area-inset-bottom));
+    padding:6px 2px calc(6px + env(safe-area-inset-bottom));
     display:flex;justify-content:space-around;gap:0;
+    box-shadow:0 -4px 16px rgba(0,0,0,.35);
   }
   nav.tabs button{
-    flex:1;padding:9px 2px;font-size:10.5px;letter-spacing:.02em;
-    border-bottom:none;border-top:2.5px solid transparent;border-radius:0;
+    flex:1 1 0;min-width:0;padding:6px 1px 4px;font-size:10px;font-weight:600;letter-spacing:0;
+    border:none;border-radius:10px;color:var(--cream-dim);
+    display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1.1;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   }
-  nav.tabs button.active{border-top-color:var(--gold);border-bottom:none}
-  .app-bar{padding:10px 12px}
+  nav.tabs button::before{
+    content:attr(data-icon);font-size:22px;line-height:1;
+  }
+  nav.tabs button.active{color:var(--gold);background:rgba(227,179,79,.10);border:none}
+  header.app{background:var(--ink-2);border-bottom:1px solid var(--line)}
+  .app-bar{padding:12px 14px}
+  .app-bar h1{font-size:16px;font-weight:700}
   .app-bar .who{display:none}
+  .app-bar .mark{width:32px;height:32px}
+  #btnSignOut{padding:8px 12px !important;font-size:12px !important}
   /* Members: swap table for cards */
   .table-wrap{display:none}
   .mcards{display:block}
@@ -360,17 +370,17 @@ td .mut{color:var(--cream-dim);font-size:11.5px}
     <div class="mark">YSA</div>
     <h1>YSA Ward Record</h1>
     <span class="who" id="whoAmI"></span>
-    <span class="who" style="opacity:.5;max-width:none">v2026.07.25</span>
+    <span class="who" style="opacity:.5;max-width:none">v2026.07.26</span>
     <button class="btn btn-ghost" id="btnSignOut" style="padding:7px 12px;font-size:12.5px">Sign Out</button>
   </div>
   <nav class="tabs" id="tabsNav">
-    <button data-tab="dash" class="active">Dashboard</button>
-    <button data-tab="kpis">KPIs</button>
-    <button data-tab="members">Members</button>
-    <button data-tab="review">Meeting Review</button>
-    <button data-tab="plan">Plan of Action</button>
-    <button data-tab="history">History</button>
-    <button data-tab="settings">Settings</button>
+    <button data-tab="dash" data-icon="🏠" class="active">Home</button>
+    <button data-tab="kpis" data-icon="📊">KPIs</button>
+    <button data-tab="members" data-icon="👥">Members</button>
+    <button data-tab="review" data-icon="📋">Review</button>
+    <button data-tab="plan" data-icon="🎯">Plan</button>
+    <button data-tab="history" data-icon="📈">History</button>
+    <button data-tab="settings" data-icon="⚙️">Settings</button>
   </nav>
 </header>
 
@@ -423,7 +433,7 @@ td .mut{color:var(--cream-dim);font-size:11.5px}
 
 <!-- ===== Meeting Review ===== -->
 <section class="tab" id="tab-review">
-  <h2 class="sec">Meeting Review</h2>
+  <h2 class="sec">Review</h2>
   <p class="sec-sub">Ward council brief keeps it to one page: names only, no notes. Switch modes for the committee working copy, then Print / Save as PDF.</p>
   <div class="no-print" style="margin-bottom:6px">
     <div class="seg" id="reviewSeg">
@@ -438,7 +448,7 @@ td .mut{color:var(--cream-dim);font-size:11.5px}
 
 <!-- ===== Plan of Action ===== -->
 <section class="tab" id="tab-plan">
-  <h2 class="sec">Plan of Action</h2>
+  <h2 class="sec">Plan</h2>
   <p class="sec-sub">Auto-built from your records. Tap any name to edit. Print for council or companionship planning.</p>
   <button class="btn btn-ghost no-print" onclick="window.print()" style="margin-bottom:14px">Print / Save as PDF</button>
   <div id="planBody"></div>
@@ -490,7 +500,7 @@ td .mut{color:var(--cream-dim);font-size:11.5px}
   <h2 class="sec">Settings</h2>
   <div class="set-block">
     <h3>Version</h3>
-    <p>Build <strong style="color:var(--gold)">2026.07.25</strong> — mobile layout. If your phone still looks like the desktop version, this number won\'t show; clear the site data and reload.</p>
+    <p>Build <strong style="color:var(--gold)">2026.07.26</strong> — mobile layout. If your phone still looks like the desktop version, this number won\'t show; clear the site data and reload.</p>
   </div>
   <div class="set-block">
     <h3>Where your data lives</h3>
