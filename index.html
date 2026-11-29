@@ -220,6 +220,9 @@ td .mut{color:var(--cream-dim);font-size:11.5px}
 .bar-lbl{font-size:11px;color:var(--cream-dim)}
 .bar-n{font-family:var(--font-display);font-size:14px;color:var(--gold)}
 .hist-list li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13.5px;flex-wrap:wrap}
+.hist-list .h-right{display:flex;align-items:center;gap:12px}
+.hist-list .h-act{background:none;border:none;color:var(--horizon);font-size:12.5px;font-weight:600;cursor:pointer;padding:4px 2px}
+.hist-list .h-act.del{color:var(--coral)}
 
 /* ---------- Settings ---------- */
 .set-block{background:var(--ink-2);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:14px}
@@ -371,7 +374,7 @@ td .mut{color:var(--cream-dim);font-size:11.5px}
     <div class="mark">YSA</div>
     <h1>YSA Ward Record</h1>
     <span class="who" id="whoAmI"></span>
-    <span class="who" style="opacity:.5;max-width:none">v2026.07.27</span>
+    <span class="who" style="opacity:.5;max-width:none">v2026.11.28</span>
     <button class="btn btn-ghost" id="btnSignOut" style="padding:7px 12px;font-size:12.5px">Sign Out</button>
   </div>
   <nav class="tabs" id="tabsNav">
@@ -483,6 +486,7 @@ td .mut{color:var(--cream-dim);font-size:11.5px}
       <div class="field"><label>Date</label><input id="histDate" type="date"></div>
       <div class="field"><label>Note (optional)</label><input id="histNote" placeholder="e.g., Oquirrh Mountain Temple"></div>
       <button class="btn btn-teal" id="btnHistAdd">Add to history</button>
+      <button class="btn btn-ghost" id="btnHistCancel" style="display:none">Cancel edit</button>
     </div>
   </div>
   <button class="btn btn-ghost no-print" onclick="window.print()" style="margin-bottom:14px">Print / Save as PDF</button>
@@ -501,11 +505,11 @@ td .mut{color:var(--cream-dim);font-size:11.5px}
   <h2 class="sec">Settings</h2>
   <div class="set-block">
     <h3>Version</h3>
-    <p>Build <strong style="color:var(--gold)">2026.07.27</strong> — mobile layout. If your phone still looks like the desktop version, this number won\'t show; clear the site data and reload.</p>
+    <p>Build <strong style="color:var(--gold)">2026.11.28</strong>. If you don't see this build number, your phone is still showing an older copy: close the app completely and reopen it, or clear the site data and reload.</p>
   </div>
   <div class="set-block">
     <h3>Where your data lives</h3>
-    <p>YSA records are stored in your private Firebase project and synced live across the committee. Access requires a signed-in, authorized account, enforced by Firestore security rules. The session signs out automatically after 30 minutes of inactivity.</p>
+    <p>YSA records are stored in your private Firebase project and synced live across the committee. Access requires a signed-in, authorized account, enforced by Firestore security rules. The session signs out automatically after 30 minutes of inactivity — including when the phone was asleep or the app was in the background.</p>
   </div>
   <div class="set-block">
     <h3>Signed In</h3>
@@ -567,9 +571,9 @@ td .mut{color:var(--cream-dim);font-size:11.5px}
           <option value="unknown">Unknown</option>
           <option value="dnc">Do not contact</option>
         </select></div>
-      <div class="field"><label>Priesthood (brothers)</label>
+      <div class="field" id="phField"><label>Priesthood</label>
         <select id="fPriesthood">
-          <option value="na">—</option>
+          <option value="na">— (not set)</option>
           <option value="none">None</option>
           <option value="deacon">Deacon</option>
           <option value="teacher">Teacher</option>
@@ -594,7 +598,7 @@ td .mut{color:var(--cream-dim);font-size:11.5px}
           <option value="full">Full (endowed, active)</option>
           <option value="expired">Full (expired)</option>
         </select></div>
-      <div class="field"><label>Recommend renewal</label><input id="fRenewal" type="date"></div>
+      <div class="field"><label>Recommend expires</label><input id="fRenewal" type="date"></div>
       <div class="field"><label>Next ordinance</label>
         <select id="fNextOrd">
           <option value="none">—</option>
@@ -634,6 +638,7 @@ td .mut{color:var(--cream-dim);font-size:11.5px}
     <p style="font-size:13px;color:var(--cream-dim);margin-bottom:10px">
       Paste straight from Excel / Google Sheets (with a header row), upload a CSV, or just paste <strong>one name per line</strong>.
       Recognized headers: <code style="color:var(--horizon)">name, gender, birthdate, phone, email, school, activity, mission, calling, notes</code>.
+      LCR-style <strong>“Last, First”</strong> names are flipped to “First Last”, and repeated names are removed.
       No header? Columns are read as Name, Birthdate, Phone, Email. Everything else starts with sensible defaults you can edit later.
     </p>
     <div class="field">
@@ -710,6 +715,19 @@ function agingOutSoon(m){ // turns 36 within 12 months
 }
 function agedOut(m){ const a = ageOf(m); return a !== null && a >= 36; }
 function displayTitle(m){ return m.gender === "M" ? "Bro." : "Sis."; }
+// Accent/okina-insensitive text key for search and duplicate checks ("Tuʻipulotu Fōlau" == "tuipulotu folau")
+const norm = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[ʻʼ'‘’`]/g,"").toLowerCase().replace(/\s+/g," ").trim();
+// Local (Utah) calendar date as YYYY-MM-DD — never UTC
+function localISO(d){ d = d || new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function daysFromToday(n){ const d = new Date(); d.setDate(d.getDate()+n); return localISO(d); }
+const RENEW_WARN_DAYS = 60;
+const FOCUS_MAX = 5;
+function recPastDue(m){ return ["full","limited"].includes(m.recommend) && !!m.renewal && m.renewal < localISO(); }
+function recExpired(m){ return ["expired","limitedexp"].includes(m.recommend) || recPastDue(m); }
+function recActive(m){ return ["full","limited"].includes(m.recommend) && !recPastDue(m); }
+function recExpiring(m){ return recActive(m) && !!m.renewal && m.renewal <= daysFromToday(RENEW_WARN_DAYS); }
+function needsMelch(m){ return m.gender==="M" && m.priesthood!=="elder" && m.status!=="friend" && !agedOut(m); }
+function needsCalling(m){ return !String(m.calling||"").trim() && m.activity!=="dnc" && m.records!=="moved" && m.mission!=="serving" && m.status!=="friend"; }
 
 const LABELS = {
   activity:{active:"Active",semi:"Semi-active",less:"Less active",unknown:"Unknown",dnc:"Do not contact"},
@@ -727,6 +745,12 @@ const LABELS = {
 /* ---------------- filters ---------------- */
 const FILTERS = [
   ["all","All YSA", m=>true],
+  // 4th item true = hidden chip (only shown while it's the active filter, e.g. opened from Home)
+  ["active","Active", m=>m.activity==="active", true],
+  ["inbounds","In ward boundaries", m=>m.boundaries==="in", true],
+  ["recordsysa","Records in a YSA ward", m=>m.records==="ysa", true],
+  ["endowed","Endowed, recommend active", m=>m.recommend==="full" && !recPastDue(m), true],
+  ["nomin","No ministering assignment", m=>m.ministering!=="yes", true],
   ["flag","Has follow-up flag", m=>m.flag==="yes"],
   ["focus","On the Focus 5 list", m=>m.focus==="yes"],
   ["less","Less active / unknown", m=>["less","unknown"].includes(m.activity)],
@@ -735,15 +759,16 @@ const FILTERS = [
   ["prep","Preparing for a mission", m=>["preparing","papers","called"].includes(m.mission)],
   ["serving","Serving full-time mission", m=>m.mission==="serving"],
   ["rm","Returned missionaries", m=>m.mission==="returned"],
-  ["needsmelch","Need Melchizedek Priesthood", m=>m.gender==="M" && !["elder","na"].includes(m.priesthood) && !agedOut(m)],
+  ["needsmelch","Need Melchizedek Priesthood", needsMelch],
   ["nextend","Next ordinance: Endowment", m=>m.nextOrd==="endowment"],
   ["nextseal","Next ordinance: Sealing", m=>m.nextOrd==="sealing"],
-  ["expired","Recommend expired", m=>["expired","limitedexp"].includes(m.recommend)],
+  ["expired","Recommend expired / past due", recExpired],
+  ["expiring","Recommend expiring (60 days)", recExpiring],
   ["templeprep","In temple prep class", m=>m.templePrep==="yes"],
   ["templeout","Temple class — needs outreach", m=>m.templePrep==="needs"],
   ["institute","Institute enrolled", m=>m.institute==="enrolled"],
   ["noinst","Not in institute", m=>m.institute==="no"],
-  ["nocall","No calling", m=>!String(m.calling||"").trim()],
+  ["nocall","Needs a calling", needsCalling],
   ["friends","Friends of the ward", m=>m.status==="friend"],
   ["converts","Recent converts", m=>m.status==="convert"],
   ["aging","Aging out (35+)", m=>agingOutSoon(m)],
@@ -754,6 +779,7 @@ const FILTERS = [
 /* ---------------- auth ---------------- */
 $("btnSignIn").onclick = async () => {
   $("authErr").textContent = "";
+  touch();
   try{ await auth.signInWithEmailAndPassword($("authEmail").value.trim(), $("authPass").value); }
   catch(e){ $("authErr").textContent = friendlyAuthError(e); }
 };
@@ -778,6 +804,9 @@ function friendlyAuthError(e){
 
 auth.onAuthStateChanged(user => {
   if(user){
+    const last = storedLast();
+    if(last && Date.now() - last >= IDLE_MS){ auth.signOut(); toast("Signed out after inactivity."); return; }
+    touch();
     $("authView").style.display = "none";
     $("appView").style.display = "block";
     $("whoAmI").textContent = user.email;
@@ -787,19 +816,35 @@ auth.onAuthStateChanged(user => {
   }else{
     $("appView").style.display = "none";
     $("authView").style.display = "block";
-    if(unsubMembers) unsubMembers();
-    if(unsubHistory) unsubHistory();
-    members = []; history = [];
+    if(unsubMembers){ unsubMembers(); unsubMembers = null; }
+    if(unsubHistory){ unsubHistory(); unsubHistory = null; }
+    // Close anything that could leave personal info on screen, and clear what was rendered
+    closeModal(); closeBulk(); resetHistForm();
+    members = []; history = []; searchTerm = ""; $("search").value = ""; $("authPass").value = "";
+    renderAll();
   }
 });
 
 /* ---------------- idle sign-out ---------------- */
-let idleTimer = null;
-function armIdleTimer(){
-  clearTimeout(idleTimer);
-  idleTimer = setTimeout(() => { if(auth.currentUser){ auth.signOut(); toast("Signed out after inactivity."); } }, IDLE_MINUTES*60*1000);
+// Last activity is stored with a timestamp, so the 30-minute limit still holds when the phone
+// sleeps or the app sits in the background (plain timers pause in those cases).
+const IDLE_MS = IDLE_MINUTES*60*1000, LAST_KEY = "ysaLastActive";
+let lastActiveMem = 0, lastWrite = 0;
+function storedLast(){ try{ return Number(localStorage.getItem(LAST_KEY)) || null; }catch(e){ return null; } }
+function touch(){
+  lastActiveMem = Date.now();
+  if(lastActiveMem - lastWrite > 5000){ lastWrite = lastActiveMem; try{ localStorage.setItem(LAST_KEY, String(lastActiveMem)); }catch(e){} }
 }
-["click","keydown","touchstart","scroll"].forEach(ev => document.addEventListener(ev, () => { if(auth.currentUser) armIdleTimer(); }, {passive:true}));
+function armIdleTimer(){ lastWrite = 0; touch(); }
+function checkIdle(){
+  if(!auth.currentUser) return;
+  const last = Math.max(storedLast() || 0, lastActiveMem);
+  if(Date.now() - last >= IDLE_MS){ auth.signOut(); toast("Signed out after inactivity."); }
+}
+setInterval(checkIdle, 30*1000);
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") checkIdle(); });
+window.addEventListener("pageshow", checkIdle);
+["click","keydown","touchstart","scroll"].forEach(ev => document.addEventListener(ev, () => { if(auth.currentUser) touch(); }, {passive:true}));
 
 /* ---------------- live data ---------------- */
 function attachData(){
@@ -835,13 +880,13 @@ function renderDash(){
   const cards = [
     {title:"Roster & Records", rows:[
       ["Total on the record", count(m=>true), "", "all"],
-      ["In ward boundaries", count(m=>m.boundaries==="in"), "", "all"],
-      ["Records in a YSA ward", count(m=>m.records==="ysa"), "teal", "attendysa"],
+      ["In ward boundaries", count(m=>m.boundaries==="in"), "", "inbounds"],
+      ["Records in a YSA ward", count(m=>m.records==="ysa"), "teal", "recordsysa"],
       ["Transfer pending", count(m=>m.records==="pending"), "warn", "pending"],
       ["Moved out", count(m=>m.records==="moved"), "", "moved"]
     ]},
     {title:"Activity & Outreach", rows:[
-      ["Active", count(m=>m.activity==="active"), "good", "all"],
+      ["Active", count(m=>m.activity==="active"), "good", "active"],
       ["Less active / unknown", count(m=>["less","unknown"].includes(m.activity)), "warn", "less"],
       ["Attending a YSA ward", count(m=>m.attends==="ysa"), "teal", "attendysa"],
       ["Not attending anywhere", count(m=>m.attends==="none"), "warn", "notattending"]
@@ -853,17 +898,18 @@ function renderDash(){
       ["Friends of the ward", count(m=>m.status==="friend"), "teal", "friends"]
     ]},
     {title:"Temple & Ordinances", rows:[
-      ["Endowed, recommend active", count(m=>m.recommend==="full"), "good", "all"],
+      ["Endowed, recommend active", count(m=>m.recommend==="full" && !recPastDue(m)), "good", "endowed"],
       ["Next: Endowment", count(m=>m.nextOrd==="endowment"), "teal", "nextend"],
-      ["Need Melchizedek PH", count(m=>m.gender==="M" && !["elder","na"].includes(m.priesthood) && !agedOut(m)), "warn", "needsmelch"],
-      ["Recommends expired", count(m=>["expired","limitedexp"].includes(m.recommend)), "warn", "expired"],
+      ["Need Melchizedek PH", count(needsMelch), "warn", "needsmelch"],
+      ["Recommends expired / past due", count(recExpired), "warn", "expired"],
+      ["Recommends expiring (60 days)", count(recExpiring), "warn", "expiring"],
       ["Temple prep — needs outreach", count(m=>m.templePrep==="needs"), "warn", "templeout"]
     ]},
     {title:"Institute & Callings", rows:[
       ["Institute enrolled", count(m=>m.institute==="enrolled"), "good", "institute"],
       ["Not in institute", count(m=>m.institute==="no"), "", "noinst"],
-      ["No calling", count(m=>!String(m.calling||"").trim()), "warn", "nocall"],
-      ["No ministering assignment", count(m=>m.ministering!=="yes"), "", "all"]
+      ["Needs a calling", count(needsCalling), "warn", "nocall"],
+      ["No ministering assignment", count(m=>m.ministering!=="yes"), "", "nomin"]
     ]},
     {title:"Flags & Follow-Up", rows:[
       ["Follow-up flags", count(m=>m.flag==="yes"), "warn", "flag"],
@@ -883,20 +929,20 @@ function renderDash(){
 
 /* ---------------- members table ---------------- */
 function renderChips(){
-  $("filterChips").innerHTML = FILTERS.map(([k,l]) =>
+  $("filterChips").innerHTML = FILTERS.filter(([k,,,hidden]) => !hidden || activeFilter===k).map(([k,l]) =>
     `<button class="chip ${activeFilter===k?"active":""}" data-f="${k}">${l}</button>`).join("");
 }
 $("filterChips").addEventListener("click", e => {
   const c = e.target.closest(".chip"); if(!c) return;
   activeFilter = c.dataset.f; renderChips(); renderTable();
 });
-$("search").addEventListener("input", e => { searchTerm = e.target.value.toLowerCase(); renderTable(); });
+$("search").addEventListener("input", e => { searchTerm = norm(e.target.value); renderTable(); });
 
 function visibleMembers(){
   const f = FILTERS.find(x => x[0]===activeFilter) || FILTERS[0];
   return members.filter(f[2]).filter(m => {
     if(!searchTerm) return true;
-    return [m.name,m.school,m.calling,m.notes,m.email,m.phone].join(" ").toLowerCase().includes(searchTerm);
+    return norm([m.name,m.school,m.calling,m.notes,m.email,m.phone].join(" ")).includes(searchTerm);
   });
 }
 function pill(text, cls){ return `<span class="pill ${cls}">${esc(text)}</span>`; }
@@ -916,7 +962,9 @@ function renderTable(){
       : m.activity==="semi" ? pill("Semi","p-gold")
       : m.activity==="dnc" ? pill("DNC","p-dim")
       : pill(LABELS.activity[m.activity]||"—","p-warn");
-    const rec = m.recommend==="full" ? pill("Full","p-ok")
+    const rec = recPastDue(m) ? pill("Past due","p-warn")
+      : recExpiring(m) ? pill("Expiring","p-gold")
+      : m.recommend==="full" ? pill("Full","p-ok")
       : m.recommend==="limited" ? pill("Limited","p-teal")
       : m.recommend==="limitedexp" ? pill("Limited (exp)","p-warn")
       : m.recommend==="expired" ? pill("Expired","p-warn") : pill("None","p-dim");
@@ -947,7 +995,7 @@ function renderTable(){
       m.calling ? "📋 "+m.calling : ""
     ].filter(Boolean).join(" · ");
     const xtra = [
-      m.recommend!=="none" ? pill(LABELS.recommend[m.recommend], ["expired","limitedexp"].includes(m.recommend)?"p-warn":m.recommend==="full"?"p-ok":"p-teal") : "",
+      m.recommend!=="none" ? pill(LABELS.recommend[m.recommend] + (recPastDue(m)?" — past due":recExpiring(m)?" — expiring":""), recExpired(m)?"p-warn":recExpiring(m)?"p-gold":m.recommend==="full"?"p-ok":"p-teal") : "",
       m.nextOrd!=="none" ? pill("Next: "+LABELS.nextOrd[m.nextOrd],"p-teal") : "",
       m.institute==="enrolled" ? pill("Institute","p-teal") : "",
       m.focus==="yes" ? pill("Focus 5","p-gold") : "",
@@ -958,7 +1006,7 @@ function renderTable(){
     ].filter(Boolean).join(" ");
     return `<div class="mcard" onclick="openEdit('${m.id}')">
       <div class="top"><span class="nm">${esc(m.name)}</span><span class="age">${a ?? "—"}</span></div>
-      <div class="line">${displayTitle(m)}${m.school ? " · "+esc(m.school) : ""}${bits ? "<br>"+esc(bits).replace(/⛪/g,"⛪").replace(/✈/g,"✈") : ""}</div>
+      <div class="line">${displayTitle(m)}${m.school ? " · "+esc(m.school) : ""}${bits ? "<br>"+esc(bits) : ""}</div>
       <div class="pills">${act} ${xtra}</div>
     </div>`;
   }).join("") : "";
@@ -980,11 +1028,24 @@ const DEFAULTS = {
   nextOrd:"none", templePrep:"no", institute:"no", calling:"",
   ministering:"no", school:"", focus:"no", flag:"no", notes:""
 };
-function openModal(){ $("modalBg").classList.add("open"); }
+let modalSnapshot = "";
+function formState(){ return Object.values(FIELD_MAP).map(id => $(id).value).join("\u0001"); }
+function syncPhField(){ $("phField").style.display = $("fGender").value === "M" ? "" : "none"; }
+function openModal(){ syncPhField(); $("modalBg").classList.add("open"); modalSnapshot = formState(); }
 function closeModal(){ $("modalBg").classList.remove("open"); editingId = null; }
-$("btnModalX").onclick = closeModal;
-$("btnCancel").onclick = closeModal;
-$("modalBg").addEventListener("click", e => { if(e.target === $("modalBg")) closeModal(); });
+function requestClose(){
+  if(formState() !== modalSnapshot && !confirm("Discard your unsaved changes?")) return;
+  closeModal();
+}
+$("fGender").addEventListener("change", syncPhField);
+$("btnModalX").onclick = requestClose;
+$("btnCancel").onclick = requestClose;
+$("modalBg").addEventListener("click", e => { if(e.target === $("modalBg")) requestClose(); });
+document.addEventListener("keydown", e => {
+  if(e.key !== "Escape") return;
+  if($("bulkBg").classList.contains("open")) closeBulk();
+  else if($("modalBg").classList.contains("open")) requestClose();
+});
 
 $("btnAdd").onclick = () => {
   editingId = null;
@@ -1005,7 +1066,17 @@ $("btnSave").onclick = async () => {
   const data = {};
   Object.entries(FIELD_MAP).forEach(([k,id]) => data[k] = $(id).value.trim ? $(id).value.trim() : $(id).value);
   if(!data.name){ toast("Name is required."); return; }
+  if(data.gender === "M" && data.priesthood === "na") data.priesthood = "none";
+  if(data.gender === "F") data.priesthood = "na";
+  const prev = editingId ? members.find(x => x.id === editingId) : null;
+  if(data.focus === "yes" && !(prev && prev.focus === "yes")){
+    const onList = members.filter(m => m.focus === "yes" && m.id !== editingId).length;
+    if(onList >= FOCUS_MAX && !confirm(`There are already ${onList} people on the Focus 5 list. Add ${data.name} anyway?`)) return;
+  }
+  const who = auth.currentUser ? auth.currentUser.email : "";
   data.updatedAt = new Date().toISOString();
+  data.updatedBy = who;
+  if(!editingId){ data.createdAt = data.updatedAt; data.createdBy = who; }
   try{
     if(editingId) await db.collection(COL_MEMBERS).doc(editingId).set(data, {merge:true});
     else await db.collection(COL_MEMBERS).add(data);
@@ -1055,9 +1126,9 @@ function renderReview(){
     const flags = members.filter(m=>m.flag==="yes" && m.focus!=="yes");
     const pipeline = members.filter(m=>["preparing","papers","called"].includes(m.mission));
     const aging = members.filter(m=>agingOutSoon(m));
-    const cutoff = new Date(Date.now() - 60*24*3600*1000).toISOString().slice(0,10);
+    const cutoff = daysFromToday(-60);
     const wins = history.filter(h => (h.date||"") >= cutoff).slice(0,8);
-    html += `<div class="report focus"><div class="ngatu-edge" aria-hidden="true"></div><h3>Focus 5 — this week's priority</h3>
+    html += `<div class="report focus"><div class="ngatu-edge" aria-hidden="true"></div><h3>Focus 5 — this week's priority${focus.length > FOCUS_MAX ? ` <span class="mut" style="font-family:var(--font-body);font-size:12px;color:var(--coral)">(${focus.length} marked — trim to ${FOCUS_MAX})</span>` : ""}</h3>
       <ul>${focus.length ? focus.map(nameOnly).join("") : '<li><span class="mut">No Focus 5 selected yet — mark them on each record.</span></li>'}</ul></div>`;
     if(flags.length) html += `<div class="report"><h3>Also needs follow-up</h3><ul>${flags.map(nameOnly).join("")}</ul></div>`;
     if(pipeline.length) html += `<div class="report"><h3>Mission pipeline</h3><ul>${pipeline.map(m =>
@@ -1089,12 +1160,13 @@ function buildPlanSections(){
     {title:"Follow-up flags — act this week", items: members.filter(m=>m.flag==="yes").map(m=>({m, why: m.notes ? m.notes.slice(0,80) : "Flagged for follow-up"}))},
     {title:"Mission prep pipeline", items: members.filter(m=>["preparing","papers","called"].includes(m.mission)).map(m=>({m, why: LABELS.mission[m.mission]}))},
     {title:"Next ordinance ready", items: members.filter(m=>m.nextOrd && m.nextOrd!=="none").map(m=>({m, why:"Next: "+LABELS.nextOrd[m.nextOrd]+(m.templePrep==="yes"?" · in temple prep":m.templePrep==="needs"?" · invite to temple prep":"")}))},
-    {title:"Brothers needing Melchizedek Priesthood", items: members.filter(m=>m.gender==="M" && !["elder","na"].includes(m.priesthood) && !agedOut(m)).map(m=>({m, why:"Currently: "+(LABELS.priesthood[m.priesthood]||"—")}))},
-    {title:"Recommends expired", items: members.filter(m=>["expired","limitedexp"].includes(m.recommend)).map(m=>({m, why: m.renewal ? "Expired — renewal noted "+m.renewal : "Expired"}))},
-    {title:"Reactivation outreach", items: members.filter(m=>["less","unknown"].includes(m.activity) && m.records!=="moved" && m.activity!=="dnc").map(m=>({m, why: LABELS.activity[m.activity]+" · "+(LABELS.attends[m.attends]||"")}))},
-    {title:"Not attending anywhere", items: members.filter(m=>m.attends==="none" && m.activity!=="dnc").map(m=>({m, why:"Invite back — "+(m.school||"see notes")}))},
-    {title:"Institute invitations", items: members.filter(m=>m.institute==="no" && m.activity==="active").map(m=>({m, why:"Active but not enrolled in institute"}))},
-    {title:"Needs a calling", items: members.filter(m=>!String(m.calling||"").trim() && m.activity!=="dnc" && m.records!=="moved").map(m=>({m, why:"No current calling"}))},
+    {title:"Brothers needing Melchizedek Priesthood", items: members.filter(needsMelch).map(m=>({m, why:"Currently: "+(m.priesthood==="na" ? "not set — update the record" : (LABELS.priesthood[m.priesthood]||"—"))}))},
+    {title:"Recommends expired / past due", items: members.filter(recExpired).map(m=>({m, why: recPastDue(m) ? "Past due since "+m.renewal : (m.renewal ? "Expired — renewal noted "+m.renewal : "Expired")}))},
+    {title:"Recommends expiring within 60 days", items: members.filter(recExpiring).map(m=>({m, why:"Expires "+m.renewal+" — schedule an interview"}))},
+    {title:"Reactivation outreach", items: members.filter(m=>["less","unknown"].includes(m.activity) && m.records!=="moved" && m.mission!=="serving").map(m=>({m, why: LABELS.activity[m.activity]+" · "+(LABELS.attends[m.attends]||"")}))},
+    {title:"Not attending anywhere", items: members.filter(m=>m.attends==="none" && m.activity!=="dnc" && m.mission!=="serving").map(m=>({m, why:"Invite back — "+(m.school||"see notes")}))},
+    {title:"Institute invitations", items: members.filter(m=>m.institute==="no" && m.activity==="active" && m.mission!=="serving").map(m=>({m, why:"Active but not enrolled in institute"}))},
+    {title:"Needs a calling", items: members.filter(needsCalling).map(m=>({m, why:"No current calling"}))},
     {title:"Aging out — transition plan (35+)", items: members.filter(m=>agingOutSoon(m)).map(m=>({m, why:(agedOut(m)?"Already 36+ — ":"Turns 36 within the year — ")+"plan the hand-off"}))},
     {title:"Recent converts — first-year milestones", items: members.filter(m=>m.status==="convert").map(m=>({m, why:"Next: "+(LABELS.nextOrd[m.nextOrd]||"—")}))},
     {title:"Records to resolve", items: members.filter(m=>["pending","moved"].includes(m.records)).map(m=>({m, why: LABELS.records[m.records]}))}
@@ -1109,18 +1181,43 @@ function renderPlan(){
 }
 
 /* ---------------- history ---------------- */
+let histEditingId = null;
 $("btnHistAdd").onclick = async () => {
   const name = $("histName").value.trim();
-  const date = $("histDate").value || new Date().toISOString().slice(0,10);
+  const date = $("histDate").value || localISO();
   if(!name){ toast("Add a name for the milestone."); return; }
+  const who = auth.currentUser ? auth.currentUser.email : "";
+  const rec = {name, type: $("histType").value, date, note: $("histNote").value.trim()};
   try{
-    await db.collection(COL_HISTORY).add({
-      name, type: $("histType").value, date, note: $("histNote").value.trim(),
-      loggedBy: auth.currentUser ? auth.currentUser.email : "", loggedAt: new Date().toISOString()
-    });
-    $("histName").value = ""; $("histNote").value = "";
-    toast("Milestone logged.");
-  }catch(e){ toast("Log failed: " + e.message); }
+    if(histEditingId){
+      await db.collection(COL_HISTORY).doc(histEditingId).set({...rec, editedBy: who, editedAt: new Date().toISOString()}, {merge:true});
+      toast("Milestone updated.");
+    }else{
+      await db.collection(COL_HISTORY).add({...rec, loggedBy: who, loggedAt: new Date().toISOString()});
+      toast("Milestone logged.");
+    }
+    resetHistForm();
+  }catch(e){ toast("Save failed: " + e.message); }
+};
+function resetHistForm(){
+  histEditingId = null;
+  $("histName").value = ""; $("histNote").value = ""; $("histDate").value = ""; $("histType").selectedIndex = 0;
+  $("btnHistAdd").textContent = "Add to history"; $("btnHistCancel").style.display = "none";
+}
+$("btnHistCancel").onclick = resetHistForm;
+window.editHist = id => {
+  const h = history.find(x => x.id === id); if(!h) return;
+  histEditingId = id;
+  $("histName").value = h.name || ""; $("histType").value = h.type || "other";
+  $("histDate").value = h.date || ""; $("histNote").value = h.note || "";
+  $("btnHistAdd").textContent = "Save changes"; $("btnHistCancel").style.display = "";
+  $("histName").scrollIntoView({behavior:"smooth", block:"center"});
+};
+window.deleteHist = async id => {
+  const h = history.find(x => x.id === id); if(!h) return;
+  if(!confirm(`Delete "${h.name} — ${LABELS.histType[h.type]||h.type}" (${h.date||"no date"}) from the log? This can't be undone.`)) return;
+  try{ await db.collection(COL_HISTORY).doc(id).delete(); if(histEditingId === id) resetHistForm(); toast("Milestone deleted."); }
+  catch(e){ toast("Delete failed: " + e.message); }
 };
 function quarterKey(dateStr){
   const d = new Date(dateStr + "T00:00:00");
@@ -1143,12 +1240,12 @@ function renderHistory(){
   $("histBars").innerHTML = uq.map(q => `
     <div class="bar-col">
       <div class="bar-n">${counts[q]||0}</div>
-      <div class="bar" style="height:${Math.round((counts[q]||0)/max*95)}%"></div>
+      <div class="bar" style="height:${Math.round((counts[q]||0)/max*90)}px"></div>
       <div class="bar-lbl">${q}</div>
     </div>`).join("");
   $("histList").innerHTML = history.length ? history.map(h => `
     <li><span><strong>${esc(h.name)}</strong> — ${esc(LABELS.histType[h.type]||h.type)}${h.note?` <span class="mut">· ${esc(h.note)}</span>`:""}</span>
-    <span class="mut">${esc(h.date||"")}</span></li>`).join("")
+    <span class="h-right"><span class="mut">${esc(h.date||"")}</span><span class="no-print"><button class="h-act" onclick="editHist('${h.id}')">Edit</button><button class="h-act del" onclick="deleteHist('${h.id}')">Delete</button></span></span></li>`).join("")
     : `<li><span class="mut">No milestones logged yet. Every ordinance, mission call, and return belongs here.</span></li>`;
 }
 
@@ -1161,7 +1258,7 @@ $("btnCsv").onclick = () => {
     v = String(v).replace(/"/g,'""');
     return /[",\n]/.test(v) ? `"${v}"` : v;
   }).join(","));
-  downloadFile("ysa-record-" + new Date().toISOString().slice(0,10) + ".csv",
+  downloadFile("ysa-record-" + localISO() + ".csv",
     "\uFEFF" + [head, ...rows].join("\n"), "text/csv");
   toast("CSV exported (current filter view).");
 };
@@ -1169,7 +1266,7 @@ $("btnCsv").onclick = () => {
 /* ---------------- backup / import ---------------- */
 $("btnBackup").onclick = () => {
   const payload = {exported: new Date().toISOString(), app:"YSA Ward Record — Riverton 24th", members, history};
-  downloadFile("ysa-record-backup-" + new Date().toISOString().slice(0,10) + ".json",
+  downloadFile("ysa-record-backup-" + localISO() + ".json",
     JSON.stringify(payload, null, 2), "application/json");
   toast("Backup exported.");
 };
@@ -1178,26 +1275,30 @@ $("importFile").addEventListener("change", async e => {
   const file = e.target.files[0]; if(!file) return;
   try{
     const data = JSON.parse(await file.text());
-    const list = Array.isArray(data) ? data : (data.members || []);
-    if(!list.length){ toast("No member records found in that file."); return; }
-    if(!confirm(`Import ${list.length} records into the cloud? Existing records are kept; imported ones are added.`)) return;
-    const batchSize = 400;
-    for(let i=0;i<list.length;i+=batchSize){
-      const batch = db.batch();
-      list.slice(i,i+batchSize).forEach(m => {
-        const {id, ...rest} = m;
-        batch.set(db.collection(COL_MEMBERS).doc(), {...DEFAULTS, ...rest, importedAt:new Date().toISOString()});
-      });
-      await batch.commit();
-    }
-    if(Array.isArray(data.history) && data.history.length && confirm(`Also import ${data.history.length} history entries?`)){
-      for(let i=0;i<data.history.length;i+=400){
+    const list = (Array.isArray(data) ? data : (data.members || [])).filter(m => m && m.name);
+    const hist = Array.isArray(data.history) ? data.history.filter(h => h && h.name) : [];
+    if(!list.length && !hist.length){ toast("No records found in that file."); return; }
+    // Skip anything already on the record (same id, or same name), so restoring a backup never duplicates
+    const haveIds = new Set(members.map(m => m.id));
+    const haveNames = new Set(members.map(m => norm(m.name)));
+    const freshM = list.filter(m => !haveIds.has(m.id) && !haveNames.has(norm(m.name)));
+    const hKey = h => norm(h.name)+"|"+h.type+"|"+(h.date||"");
+    const haveH = new Set(history.map(h => h.id)), haveHK = new Set(history.map(hKey));
+    const freshH = hist.filter(h => !haveH.has(h.id) && !haveHK.has(hKey(h)));
+    const skipped = (list.length - freshM.length) + (hist.length - freshH.length);
+    if(!freshM.length && !freshH.length){ toast("Everything in that file is already on the record."); e.target.value = ""; return; }
+    if(!confirm(`Add ${freshM.length} new records and ${freshH.length} history entries?` + (skipped ? ` ${skipped} already on the record will be left as they are.` : ""))){ e.target.value = ""; return; }
+    const safeId = id => typeof id === "string" && id && !id.includes("/");
+    const writeAll = async (items, col, shape) => {
+      for(let i=0;i<items.length;i+=400){
         const batch = db.batch();
-        data.history.slice(i,i+400).forEach(h => { const {id, ...rest} = h; batch.set(db.collection(COL_HISTORY).doc(), rest); });
+        items.slice(i,i+400).forEach(x => { const {id, ...rest} = x; batch.set(safeId(id) ? db.collection(col).doc(id) : db.collection(col).doc(), shape(rest)); });
         await batch.commit();
       }
-    }
-    toast("Import complete.");
+    };
+    await writeAll(freshM, COL_MEMBERS, rest => ({...DEFAULTS, ...rest, importedAt:new Date().toISOString()}));
+    await writeAll(freshH, COL_HISTORY, rest => rest);
+    toast(`Import complete: ${freshM.length} records, ${freshH.length} history entries added.`);
   }catch(err){ toast("Import failed: " + err.message); }
   e.target.value = "";
 });
@@ -1256,7 +1357,7 @@ function renderKpis(){
   const active = count(m=>m.activity==="active");
   const tiles = [
     {n:T, cap:"Total YSA", cls:"", f:"all"},
-    {n:pct(active,T)+"%", cap:"Active", cls:"good", f:"all"},
+    {n:pct(active,T)+"%", cap:"Active", cls:"good", f:"active"},
     {n:count(m=>["preparing","papers","called"].includes(m.mission)), cap:"Mission pipeline", cls:"teal", f:"prep"},
     {n:count(m=>m.mission==="serving"), cap:"Serving now", cls:"good", f:"serving"},
     {n:count(m=>m.institute==="enrolled"), cap:"In institute", cls:"teal", f:"institute"},
@@ -1297,8 +1398,9 @@ function renderKpis(){
     {label:"Brothers", value:count(m=>m.gender==="M"), color:"var(--horizon)"}
   ]));
   cards.push(donutCard("Temple Recommends", [
-    {label:"Full (endowed, active)", value:count(m=>m.recommend==="full"), color:"var(--ok)"},
-    {label:"Limited-use", value:count(m=>m.recommend==="limited"), color:"var(--horizon)"},
+    {label:"Full (endowed, active)", value:count(m=>m.recommend==="full" && !recPastDue(m)), color:"var(--ok)", filter:"endowed"},
+    {label:"Limited-use", value:count(m=>m.recommend==="limited" && !recPastDue(m)), color:"var(--horizon)"},
+    {label:"Past expiration date", value:count(recPastDue), color:"#f0a35e", filter:"expired"},
     {label:"Limited-use (expired)", value:count(m=>m.recommend==="limitedexp"), color:"#c88ad0", filter:"expired"},
     {label:"Full (expired)", value:count(m=>m.recommend==="expired"), color:"var(--coral)", filter:"expired"},
     {label:"None", value:count(m=>m.recommend==="none"), color:"#4a5875"}
@@ -1311,16 +1413,16 @@ function renderKpis(){
   cards.push(`<div class="kpi-card"><h3>Age Distribution</h3>
     <div class="agebars">${bands.map(([l],i) => `
       <div class="ab"><div class="abn">${bandCounts[i]||""}</div>
-      <div class="abbar" style="height:${Math.round(bandCounts[i]/maxB*95)}%${bands[i][1]>=35?";background:linear-gradient(180deg,var(--coral),#a34531)":""}"></div>
+      <div class="abbar" style="height:${Math.round(bandCounts[i]/maxB*80)}px${bands[i][1]>=35?";background:linear-gradient(180deg,var(--coral),#a34531)":""}"></div>
       <div class="abl">${l}</div></div>`).join("")}</div>
     ${noBirth ? `<div style="font-size:11.5px;color:var(--cream-dim);margin-top:8px">${noBirth} without a birthdate on file — add birthdates so aging-out flags fire automatically.</div>` : ""}
   </div>`);
   // Coverage
   cards.push(`<div class="kpi-card"><h3>Coverage &amp; Belonging</h3>
     ${progRow("Have a calling", count(m=>String(m.calling||"").trim()&&m.records!=="moved"), S, "nocall")}
-    ${progRow("Ministering assigned", count(m=>m.ministering==="yes"&&m.records!=="moved"), S)}
-    ${progRow("Institute enrolled or completed", count(m=>["enrolled","completed"].includes(m.institute)), S, "noinst")}
-    ${progRow("Active temple recommend", count(m=>["full","limited"].includes(m.recommend)), S)}
+    ${progRow("Ministering assigned", count(m=>m.ministering==="yes"&&m.records!=="moved"), S, "nomin")}
+    ${progRow("Institute enrolled or completed", count(m=>["enrolled","completed"].includes(m.institute)&&m.records!=="moved"), S, "noinst")}
+    ${progRow("Active temple recommend", count(m=>recActive(m)&&m.records!=="moved"), S, "expired")}
     ${progRow("Contact info on file", count(m=>(m.phone||m.email)&&m.records!=="moved"), S)}
   </div>`);
   $("kpiCards").innerHTML = cards.join("");
@@ -1399,17 +1501,29 @@ function normEnum(key, v){
   };
   return dicts[key] ? (dicts[key][v] ?? null) : null;
 }
+// "Taufa, Sione" (LCR style) -> "Sione Taufa"
+function isLastFirst(l){ const c = String(l).split(","); return !String(l).includes("\t") && c.length === 2 && c.every(x => x.trim() && /^[^\d@]+$/.test(x.trim())); }
+function fixName(n){ n = String(n||"").replace(/\s+/g," ").trim(); return isLastFirst(n) ? n.split(",")[1].trim()+" "+n.split(",")[0].trim() : n; }
+function dedupeRows(rows, note){
+  const seen = new Set(), out = []; let d = 0;
+  rows.forEach(r => { const k = norm(r.name); if(!k) return; if(seen.has(k)){ d++; return; } seen.add(k); out.push(r); });
+  if(d) note += ` ${d} repeated name${d>1?"s":""} in the paste removed.`;
+  return {rows:out, note};
+}
 function parseBulk(text){
-  const lines = text.split(/\r?\n/).map(l => l.replace(/\u00a0/g," ")).filter(l => l.trim());
+  let lines = text.split(/\r?\n/).map(l => l.replace(/\u00a0/g," ")).filter(l => l.trim());
   if(!lines.length) return {rows:[], note:"Nothing to parse."};
-  const delim = lines[0].includes("\t") ? "\t" : (lines[0].includes(",") ? "," : null);
-  // Plain name list
-  if(!delim){
-    return {rows: lines.map(n => ({...DEFAULTS, name:n.trim()})), note:"Parsed as a plain name list."};
-  }
+  const delim = lines[0].includes("\t") ? "\t" : ",";
   const first = splitCsvLine(lines[0], delim);
   const headerKeys = first.map(mapHeader);
-  const hasHeader = headerKeys.some(k => k === "name");
+  const hasHeader = first.length > 1 && headerKeys.includes("name");
+  // Plain name list (one per line), optionally "Last, First", optionally under a "Name" header
+  if(!hasHeader && lines.every(l => !l.includes("\t") && (!l.includes(",") || isLastFirst(l)))){
+    if(mapHeader(lines[0]) === "name") lines = lines.slice(1);
+    let note = "Parsed as a name list.";
+    if(lines.some(isLastFirst)) note += " “Last, First” names were flipped to “First Last”.";
+    return dedupeRows(lines.map(n => ({...DEFAULTS, name: fixName(n)})), note);
+  }
   let rows = [], note = "";
   if(hasHeader){
     note = "Header row detected: " + headerKeys.map((k,i) => k || `(skipped: ${first[i]})`).join(", ");
@@ -1424,24 +1538,26 @@ function parseBulk(text){
         else if(["activity","mission","priesthood","recommend","institute"].includes(k)){
           const e = normEnum(k, v); if(e !== null) m[k] = e;
         }
+        else if(k === "name"){ m.name = fixName(v); }
         else m[k] = String(v).trim();
       });
+      if(m.gender === "M" && m.priesthood === "na") m.priesthood = "none";
       return m;
     }).filter(m => m.name);
   }else{
     note = "No header row — columns read as Name, Birthdate, Phone, Email.";
     rows = lines.map(line => {
       const c = splitCsvLine(line, delim);
-      return {...DEFAULTS, name:(c[0]||"").trim(), birthdate:normDate(c[1]), phone:(c[2]||"").trim(), email:(c[3]||"").trim()};
+      return {...DEFAULTS, name:fixName(c[0]), birthdate:normDate(c[1]), phone:(c[2]||"").trim(), email:(c[3]||"").trim()};
     }).filter(m => m.name);
   }
-  return {rows, note};
+  return dedupeRows(rows, note);
 }
 $("btnBulkPreview").onclick = () => {
   const {rows, note} = parseBulk($("bulkText").value);
   bulkParsed = rows;
-  const existing = new Set(members.map(m => String(m.name||"").toLowerCase()));
-  const dupes = rows.filter(r => existing.has(r.name.toLowerCase())).length;
+  const existing = new Set(members.map(m => norm(m.name)));
+  const dupes = rows.filter(r => existing.has(norm(r.name))).length;
   $("bulkPreview").innerHTML = rows.length
     ? `<strong style="color:var(--gold)">${rows.length} records ready.</strong> ${esc(note)}${dupes ? ` <span style="color:var(--coral)">${dupes} match names already on the record and will be skipped.</span>` : ""}<br>First few: ${esc(rows.slice(0,5).map(r => r.name).join(" · "))}`
     : `<span style="color:var(--coral)">Couldn't find any names. ${esc(note)}</span>`;
@@ -1449,14 +1565,14 @@ $("btnBulkPreview").onclick = () => {
 };
 $("btnBulkGo").onclick = async () => {
   if(!bulkParsed.length) return;
-  const existing = new Set(members.map(m => String(m.name||"").toLowerCase()));
-  const toAdd = bulkParsed.filter(r => !existing.has(r.name.toLowerCase()));
+  const existing = new Set(members.map(m => norm(m.name)));
+  const toAdd = bulkParsed.filter(r => !existing.has(norm(r.name)));
   if(!toAdd.length){ toast("All of those names are already on the record."); return; }
   $("btnBulkGo").disabled = true;
   try{
     for(let i=0;i<toAdd.length;i+=400){
       const batch = db.batch();
-      toAdd.slice(i,i+400).forEach(m => batch.set(db.collection(COL_MEMBERS).doc(), {...m, importedAt:new Date().toISOString()}));
+      toAdd.slice(i,i+400).forEach(m => batch.set(db.collection(COL_MEMBERS).doc(), {...m, importedAt:new Date().toISOString(), createdBy: auth.currentUser ? auth.currentUser.email : ""}));
       await batch.commit();
     }
     toast(`Imported ${toAdd.length} YSA${bulkParsed.length - toAdd.length ? ` (${bulkParsed.length - toAdd.length} duplicates skipped)` : ""}.`);
