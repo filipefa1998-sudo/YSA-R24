@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+\<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -224,6 +224,33 @@ td .mut{color:var(--cream-dim);font-size:11.5px}
 .hist-list .h-act{background:none;border:none;color:var(--horizon);font-size:12.5px;font-weight:600;cursor:pointer;padding:4px 2px}
 .hist-list .h-act.del{color:var(--coral)}
 
+/* ---------- Guide ---------- */
+.guide details{background:var(--ink-2);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:10px;overflow:hidden}
+.guide details[open]{border-color:var(--gold-deep)}
+.guide summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:650;font-size:16px;color:var(--gold)}
+.guide summary::-webkit-details-marker{display:none}
+.guide summary::after{content:"＋";margin-left:auto;color:var(--cream-dim);font-family:var(--font-body);font-size:15px}
+.guide details[open] summary::after{content:"－"}
+.guide summary .gi{font-size:19px;width:24px;text-align:center;flex:none}
+.guide .gb{padding:0 16px 14px;font-size:14px;color:var(--cream)}
+.guide .gb p{margin-bottom:9px;color:var(--cream-dim)}
+.guide .gb p strong,.guide .gb li strong{color:var(--cream)}
+.guide .gb ol,.guide .gb ul{margin:0 0 10px 20px}
+.guide .gb li{margin-bottom:6px;color:var(--cream-dim)}
+.guide .gb .tip{background:#0f3532;border-left:3px solid var(--horizon);border-radius:8px;padding:9px 12px;margin:8px 0 10px;color:var(--cream);font-size:13px}
+.guide .gb .warn{background:#3f1f18;border-left:3px solid var(--coral);border-radius:8px;padding:9px 12px;margin:8px 0 10px;color:var(--cream);font-size:13px}
+.guide .gb dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 12px;margin-bottom:10px;font-size:13.5px}
+.guide .gb dt{color:var(--cream);font-weight:600}
+.guide .gb dd{color:var(--cream-dim)}
+.guide .quick{background:linear-gradient(160deg,#1c2846,var(--ink-2));border:1.5px solid var(--gold);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.guide .quick h3{font-family:var(--font-display);color:var(--gold);font-size:17px;margin-bottom:8px}
+.guide .quick ol{margin-left:20px;font-size:14px}
+.guide .quick li{margin-bottom:6px;color:var(--cream-dim)}
+.guide .quick li strong{color:var(--cream)}
+.guide .toggle-all{margin-bottom:12px}
+@media(max-width:560px){.guide .gb dl{grid-template-columns:1fr;gap:2px}.guide .gb dd{margin-bottom:6px}}
+@media print{.guide details{border-color:#bbb;background:#fff}.guide summary,.guide .quick h3{color:#111}.guide .gb p,.guide .gb li,.guide .gb dd,.guide .quick li{color:#333}.guide .gb .tip,.guide .gb .warn,.guide .quick{background:#fff;color:#111}}
+
 /* ---------- Settings ---------- */
 .set-block{background:var(--ink-2);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:14px}
 .set-block h3{font-family:var(--font-display);font-size:16px;color:var(--gold);margin-bottom:8px}
@@ -241,8 +268,27 @@ td .mut{color:var(--cream-dim);font-size:11.5px}
 .modal .grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
 .modal .grid .full{grid-column:1 / -1}
 .modal .m-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.m-meta{font-size:12.5px;color:var(--cream-dim);margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+.m-meta strong{color:var(--cream)}
+.m-meta .stale{color:var(--coral);font-weight:600}
+.m-hist{margin-top:10px}
+.m-hist h4{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin-bottom:6px}
+.m-hist li{list-style:none;display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 0;border-bottom:1px dashed var(--line);color:var(--cream)}
+.m-hist li .mut{color:var(--cream-dim)}
+.hist-list .h-name{cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 .close-x{float:right;background:none;border:none;color:var(--cream-dim);font-size:20px;cursor:pointer}
-@media(max-width:560px){.modal .grid{grid-template-columns:1fr}}
+@media(max-width:560px){
+  .modal .grid{grid-template-columns:1fr}
+  /* Record actions on phones: Save, Checked, then Log/Cancel, Delete last */
+  .modal .m-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .modal .m-actions .btn{width:100%;margin:0 !important}
+  #btnSave{grid-column:1 / -1;order:1}
+  #btnChecked{grid-column:1 / -1;order:2}
+  #btnLogFor{order:3} #btnCancel{order:4}
+  #btnDelete{grid-column:1 / -1;order:5}
+  #btnBulkCancel,#btnBulkGo{grid-column:auto}
+  #modalBg.open ~ .toast,#bulkBg.open ~ .toast{top:calc(14px + env(safe-area-inset-top));bottom:auto}
+}
 
 .toast{
   position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
@@ -280,7 +326,7 @@ td .mut{color:var(--cream-dim);font-size:11.5px}
     content:attr(data-icon);font-size:22px;line-height:1;
   }
   nav.tabs button.active{color:var(--gold);background:rgba(227,179,79,.10);border:none}
-  header.app{background:var(--ink-2);border-bottom:1px solid var(--line)}
+  header.app{background:var(--ink-2);border-bottom:1px solid var(--line);backdrop-filter:none;-webkit-backdrop-filter:none} /* blur would trap the fixed bottom nav inside the header */
   .app-bar{padding:12px 14px}
   .app-bar h1{font-size:16px;font-weight:700}
   .app-bar .who{display:none}
@@ -374,7 +420,7 @@ td .mut{color:var(--cream-dim);font-size:11.5px}
     <div class="mark">YSA</div>
     <h1>YSA Ward Record</h1>
     <span class="who" id="whoAmI"></span>
-    <span class="who" style="opacity:.5;max-width:none">v2026.11.28</span>
+    <span class="who" style="opacity:.5;max-width:none">v2026.11.29</span>
     <button class="btn btn-ghost" id="btnSignOut" style="padding:7px 12px;font-size:12.5px">Sign Out</button>
   </div>
   <nav class="tabs" id="tabsNav">
@@ -384,6 +430,7 @@ td .mut{color:var(--cream-dim);font-size:11.5px}
     <button data-tab="review" data-icon="📋">Review</button>
     <button data-tab="plan" data-icon="🎯">Plan</button>
     <button data-tab="history" data-icon="📈">History</button>
+    <button data-tab="guide" data-icon="📖">Guide</button>
     <button data-tab="settings" data-icon="⚙️">Settings</button>
   </nav>
 </header>
@@ -396,6 +443,7 @@ td .mut{color:var(--cream-dim);font-size:11.5px}
   <p class="sec-sub">Riverton 24th Tongan Ward — tap any card to open the matching list.</p>
   <div class="cards" id="dashCards"></div>
   <div class="dash-foot no-print">
+    <a href="#" onclick="goToTab('guide');return false">New here? Open the Guide 📖</a> &nbsp;·&nbsp;
     <a href="https://filipefa1998-sudo.github.io/focus5-tracker/" target="_blank" rel="noopener">Open the Focus 5 Tracker ↗</a>
   </div>
 </section>
@@ -500,12 +548,197 @@ td .mut{color:var(--cream-dim);font-size:11.5px}
   </div>
 </section>
 
+
+<!-- ===== Guide ===== -->
+<section class="tab guide" id="tab-guide">
+  <div class="ngatu-edge" aria-hidden="true"></div>
+  <h2 class="sec">How to Use This Tracker</h2>
+  <p class="sec-sub">A quick guide for the YSA committee. Tap any section to open it.</p>
+
+  <div class="quick">
+    <h3>Start here — first-time setup</h3>
+    <ol>
+      <li><strong>Sign in</strong> with the email your leader set up for you. First time? Tap <em>Forgot password?</em> on the sign-in screen to set your own password.</li>
+      <li><strong>Put it on your phone's home screen</strong> (see "Install on your phone" below) so it opens like an app.</li>
+      <li><strong>Load the roster</strong> — Members → <em>Bulk Import</em>. Paste your YSA list (names only is fine).</li>
+      <li><strong>Add birthdates</strong> so ages and aging-out flags work automatically.</li>
+      <li><strong>Fill in each person's basics</strong> — attends, activity, mission, recommend. Do a few each week; it doesn't have to be done in one sitting.</li>
+      <li><strong>Mark your Focus 5</strong> — the five names the committee is working with right now.</li>
+    </ol>
+  </div>
+
+  <div class="no-print toggle-all">
+    <button class="btn btn-ghost" id="btnGuideAll" style="padding:7px 12px;font-size:12.5px">Open all sections</button>
+    <button class="btn btn-ghost" onclick="document.querySelectorAll('#tab-guide details').forEach(d=>d.open=true);setTimeout(()=>window.print(),50)" style="padding:7px 12px;font-size:12.5px">Print the guide</button>
+  </div>
+
+  <details>
+    <summary><span class="gi">📱</span>Install on your phone</summary>
+    <div class="gb">
+      <p><strong>iPhone (Safari):</strong> open the tracker link → tap the <em>Share</em> button → <em>Add to Home Screen</em> → <em>Add</em>.</p>
+      <p><strong>Android (Chrome):</strong> open the link → tap the <em>⋮</em> menu → <em>Add to Home screen</em> or <em>Install app</em>.</p>
+      <p>On a phone, the tabs sit along the bottom of the screen. On a computer they're across the top.</p>
+      <div class="tip">You're signed out automatically after 30 minutes without use — even if the phone was asleep. That's on purpose; just sign back in.</div>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="gi">🏠</span>Home — the committee overview</summary>
+    <div class="gb">
+      <p>Six cards summarize the YSA: roster &amp; records, activity, missionary work, temple, institute &amp; callings, and flags.</p>
+      <p><strong>Tap any number</strong> to open exactly the people that number counts. Example: tap "Recommends expiring (60 days)" to see who needs an interview soon.</p>
+      <div class="tip">Open Home at the start of every committee meeting. Red numbers are the ones that need attention.</div>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="gi">👥</span>Members — adding and updating people</summary>
+    <div class="gb">
+      <p><strong>Add one person:</strong> tap <em>+ Add YSA</em>, fill in what you know, and tap <em>Save</em>. Only the name is required.</p>
+      <p><strong>Update someone:</strong> tap their name. Change anything and tap <em>Save</em>. If you close without saving, the app asks before throwing your changes away.</p>
+      <p><strong>Find people:</strong> type in the search box (name, school, calling, notes, phone, or email — spelling marks like ʻ and ō don't matter), or tap a filter chip such as <em>Less active / unknown</em> or <em>Preparing for a mission</em>.</p>
+      <p><strong>Export:</strong> <em>Export CSV</em> downloads whoever is showing right now (after filters and search) as a spreadsheet.</p>
+      <p><strong>Confirm a record is current:</strong> if you've checked someone's info and nothing changed, open them and tap <em>✓ Checked — no changes</em>. Saving any change also counts. Anyone not confirmed in 90 days shows up under <em>Needs a check-in</em> on Home and the Plan, with a <em>Check-in due</em> tag on their card.</p>
+      <p><strong>See someone's milestones:</strong> open their record — their logged milestones are listed at the bottom.</p>
+      <p><strong>Delete:</strong> open the person and tap <em>Delete</em>. This can't be undone — for someone who moved, set <em>Records → Moved out</em> instead.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="gi">📝</span>What each field means</summary>
+    <div class="gb">
+      <dl>
+        <dt>Membership</dt><dd>Member, recent convert (first year), or friend of the ward (not yet a member).</dd>
+        <dt>Boundaries</dt><dd>Whether they live inside the ward boundaries.</dd>
+        <dt>Records</dt><dd>Where their membership record is: this ward, a YSA ward, transfer pending, or moved out.</dd>
+        <dt>Attends</dt><dd>Where they actually go to church — this can differ from where their records are.</dd>
+        <dt>Activity</dt><dd>Active, semi-active, less active, unknown, or <strong>Do not contact</strong>. Do-not-contact people are left off every outreach list.</dd>
+        <dt>Priesthood</dt><dd>Brothers only (hidden for sisters). Anyone not yet an elder shows on the Melchizedek Priesthood list.</dd>
+        <dt>Mission</dt><dd>Preparing → papers in → call received → serving → returned. Serving missionaries are left off calling, institute, and attendance lists.</dd>
+        <dt>Recommend expires</dt><dd>The expiration date on their temple recommend. The app flags it 60 days ahead and again once it's past due.</dd>
+        <dt>Next ordinance</dt><dd>The next step for them: baptism, Aaronic or Melchizedek Priesthood, endowment, or sealing.</dd>
+        <dt>Focus list</dt><dd>Marks them as one of the committee's Focus 5. The app warns you if you go over five.</dd>
+        <dt>Follow-up flag</dt><dd>Something needs doing this week — a visit, a call, a question to answer.</dd>
+        <dt>Notes</dt><dd>Context that helps: best way to reach them, who has the relationship, what they're going through at a level everyone on the committee should know.</dd>
+      </dl>
+      <div class="warn">Keep notes respectful and brief. Don't record confessions, worthiness details, health information, or anything shared in confidence. Write as if the person might read it.</div>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="gi">📥</span>Bulk Import — loading a whole list at once</summary>
+    <div class="gb">
+      <ol>
+        <li>Members → <em>Bulk Import</em>.</li>
+        <li>Paste your list. Any of these work:
+          <ul>
+            <li>One name per line.</li>
+            <li>"Last, First" names (the way Church reports list them) — they're flipped to "First Last" automatically.</li>
+            <li>A spreadsheet copied with its header row (Name, Gender, Birthdate, Phone, Email, …).</li>
+          </ul>
+        </li>
+        <li>Tap <em>Preview</em> and check the count and the first few names.</li>
+        <li>Tap <em>Import</em>.</li>
+      </ol>
+      <div class="tip">Safe to repeat: names already on the record are skipped, and a name that appears twice in your paste is only added once.</div>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="gi">📋</span>Review — what to bring to meetings</summary>
+    <div class="gb">
+      <p>Three versions, from least to most detail:</p>
+      <dl>
+        <dt>Ward council brief</dt><dd>One page, <strong>names only, no notes</strong>. Focus 5, follow-ups, mission pipeline, aging out, and recent wins. Safe to print for ward council.</dd>
+        <dt>Priorities + follow-up</dt><dd>The committee's working copy, with the reason each person is listed (including short notes). For the YSA committee only.</dd>
+        <dt>Full report</dt><dd>Everything above plus every YSA on the record.</dd>
+      </dl>
+      <p>Pick a version, then tap <em>Print / Save as PDF</em>.</p>
+      <div class="warn">Collect printed copies after the meeting. Only the ward council brief is meant to leave the committee.</div>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="gi">🎯</span>Plan — who to reach out to</summary>
+    <div class="gb">
+      <p>The Plan builds itself from the records — you don't type anything here. It groups people by what they need: Focus 5, follow-ups, mission prep, next ordinance, Melchizedek Priesthood, recommends expired or expiring, reactivation, not attending, institute invitations, needs a calling, aging out, recent converts, and records to resolve.</p>
+      <p>Tap any name to open and update their record. When a record changes, the Plan updates right away for everyone.</p>
+      <div class="tip">Use the Plan to hand out assignments: "Who's visiting the three people under Reactivation outreach this week?"</div>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="gi">📈</span>History — logging milestones</summary>
+    <div class="gb">
+      <p>Log every win: baptisms, priesthood ordinations, endowments, sealings, mission calls, departures and returns, recommends, institute, callings, and returns to activity.</p>
+      <ol>
+        <li>Start typing the person's name and pick it from the list.</li>
+        <li>Choose the milestone and the date (leave the date blank for today).</li>
+        <li>Add a short note if you like (e.g., the temple) and tap <em>Add to history</em>.</li>
+      </ol>
+      <p><strong>Quickest way:</strong> open the person in Members and tap <em>+ Log milestone</em> — their name is filled in for you.</p>
+      <p>Each milestone is linked to the person's record, so it stays with them even if their name is corrected later. Tap a name in the log to open that person. Two people with the same name? Log it from the right person's record.</p>
+      <p>Made a mistake? Tap <em>Edit</em> or <em>Delete</em> on the entry in the log.</p>
+      <p>Logged milestones feed the quarter-by-quarter chart and the "Wins — last 60 days" section of the ward council brief.</p>
+      <div class="tip">Logging a milestone doesn't change the person's record. After an endowment, for example, also open their record and update the recommend and next ordinance.</div>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="gi">📊</span>KPIs — the big picture</summary>
+    <div class="gb">
+      <p>Charts of activity, where people worship, mission status, sisters and brothers, temple recommends, ages, and coverage (callings, ministering, institute, recommends, contact info).</p>
+      <p>Tap a tile or a legend item to open those people in Members. Use <em>Print / Save as PDF</em> for a quarterly report to the bishopric.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="gi">🗓️</span>A simple weekly rhythm</summary>
+    <div class="gb">
+      <ol>
+        <li><strong>Before the meeting:</strong> update anyone you contacted this week and log any milestones.</li>
+        <li><strong>In the meeting:</strong> open Home, then the Plan. Talk through the Focus 5 first, then follow-up flags.</li>
+        <li><strong>Assignments:</strong> for each name you discuss, decide who reaches out and by when. Turn the follow-up flag on, and put the assignment in the notes.</li>
+        <li><strong>Afterward:</strong> turn flags off once the follow-up is done.</li>
+        <li><strong>Monthly:</strong> work the <em>Needs a check-in</em> list — split the names, confirm each person's info, and tap <em>Save</em> or <em>✓ Checked</em>. Also check Recommends expiring, Aging out, and Records to resolve, and export a backup from Settings.</li>
+      </ol>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="gi">🔒</span>Privacy &amp; safekeeping</summary>
+    <div class="gb">
+      <ul>
+        <li>Only approved committee leaders can sign in. Accounts are added by the tracker's administrator — there's no public sign-up.</li>
+        <li>Don't share your password or sign in on a shared or public computer.</li>
+        <li>Everything you save is shared live with the whole committee.</li>
+        <li>Respect <strong>Do not contact</strong>. Those people are left off outreach lists for a reason.</li>
+        <li>Settings → <em>Export backup</em> once a month and keep the file somewhere private. <em>Import into cloud</em> only adds records that are missing, so restoring a backup never duplicates anyone.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="gi">❓</span>Troubleshooting</summary>
+    <div class="gb">
+      <dl>
+        <dt>"Email or password doesn't match"</dt><dd>Check the email, or tap <em>Forgot password?</em>. If it still fails, ask the administrator to confirm your account exists.</dd>
+        <dt>"Data error: Missing or insufficient permissions"</dt><dd>Your email isn't on the approved list yet. Ask the administrator to add it.</dd>
+        <dt>Signed out unexpectedly</dt><dd>That's the 30-minute safety timeout. Sign back in.</dd>
+        <dt>App looks out of date</dt><dd>Check Settings → Version. If it's old, close the app completely and reopen it, or clear the site data in your browser and reload.</dd>
+        <dt>A milestone says "(not linked)"</dt><dd>It was logged for a name that isn't on the record, or for a name two people share. If the person is on the record, open them, tap <em>+ Log milestone</em> to log it again, then delete the old entry.</dd>
+        <dt>Someone's age or aging-out flag is missing</dt><dd>Add their birthdate.</dd>
+      </dl>
+    </div>
+  </details>
+</section>
+
 <!-- ===== Settings ===== -->
 <section class="tab" id="tab-settings">
   <h2 class="sec">Settings</h2>
   <div class="set-block">
     <h3>Version</h3>
-    <p>Build <strong style="color:var(--gold)">2026.11.28</strong>. If you don't see this build number, your phone is still showing an older copy: close the app completely and reopen it, or clear the site data and reload.</p>
+    <p>Build <strong style="color:var(--gold)">2026.11.29</strong>. If you don't see this build number, your phone is still showing an older copy: close the app completely and reopen it, or clear the site data and reload.</p>
   </div>
   <div class="set-block">
     <h3>Where your data lives</h3>
@@ -622,8 +855,12 @@ td .mut{color:var(--cream-dim);font-size:11.5px}
         <select id="fFlag"><option value="no">No</option><option value="yes">Yes — needs follow-up</option></select></div>
       <div class="field full"><label>Notes</label><textarea id="fNotes" placeholder="Context, family, best way to reach, who has the relationship…"></textarea></div>
     </div>
+    <div class="m-meta" id="mMeta"></div>
+    <div class="m-hist" id="mHist"></div>
     <div class="m-actions">
       <button class="btn btn-danger" id="btnDelete" style="margin-right:auto">Delete</button>
+      <button class="btn btn-ghost" id="btnLogFor">+ Log milestone</button>
+      <button class="btn btn-teal" id="btnChecked" title="Confirms this record is current without changing anything">✓ Checked — no changes</button>
       <button class="btn btn-ghost" id="btnCancel">Cancel</button>
       <button class="btn btn-gold" id="btnSave" style="width:auto">Save</button>
     </div>
@@ -722,6 +959,29 @@ function localISO(d){ d = d || new Date(); return d.getFullYear()+"-"+String(d.g
 function daysFromToday(n){ const d = new Date(); d.setDate(d.getDate()+n); return localISO(d); }
 const RENEW_WARN_DAYS = 60;
 const FOCUS_MAX = 5;
+const STALE_DAYS = 90;
+// When was this record last confirmed as current? Saving, "Checked — no changes", adding, and importing all count.
+function lastCheckInfo(m){
+  const c = [[m.reviewedAt,m.reviewedBy],[m.updatedAt,m.updatedBy],[m.createdAt,m.createdBy],[m.importedAt,m.createdBy]]
+    .filter(x => x[0]).sort((a,b) => String(a[0]).localeCompare(String(b[0])));
+  return c.length ? {at:c[c.length-1][0], by:c[c.length-1][1]||""} : {at:"", by:""};
+}
+function isStale(m){
+  if(m.records === "moved") return false;
+  const at = lastCheckInfo(m).at;
+  return !at || at < new Date(Date.now() - STALE_DAYS*864e5).toISOString();
+}
+function ago(iso){
+  if(!iso) return "never";
+  const d = Math.floor((Date.now() - new Date(iso)) / 864e5);
+  return d < 1 ? "today" : d === 1 ? "yesterday" : d < 60 ? d+" days ago" : Math.round(d/30.4)+" months ago";
+}
+function shortWho(e){ return e ? String(e).split("@")[0] : ""; }
+function checkText(m){ const c = lastCheckInfo(m); return c.at ? "Last checked "+ago(c.at)+(c.by ? " by "+shortWho(c.by) : "") : "Never checked"; }
+// History entries are tied to a person by memberId; the stored name is only a fallback
+function histMember(h){ return h.memberId ? members.find(m => m.id === h.memberId) : null; }
+function histName(h){ const m = histMember(h); return m ? m.name : h.name; }
+function historyFor(m){ return history.filter(h => h.memberId ? h.memberId === m.id : norm(h.name) === norm(m.name)); }
 function recPastDue(m){ return ["full","limited"].includes(m.recommend) && !!m.renewal && m.renewal < localISO(); }
 function recExpired(m){ return ["expired","limitedexp"].includes(m.recommend) || recPastDue(m); }
 function recActive(m){ return ["full","limited"].includes(m.recommend) && !recPastDue(m); }
@@ -772,6 +1032,7 @@ const FILTERS = [
   ["friends","Friends of the ward", m=>m.status==="friend"],
   ["converts","Recent converts", m=>m.status==="convert"],
   ["aging","Aging out (35+)", m=>agingOutSoon(m)],
+  ["stale","Needs a check-in (90+ days)", isStale],
   ["moved","Records moved out", m=>m.records==="moved"],
   ["pending","Records transfer pending", m=>m.records==="pending"]
 ];
@@ -867,6 +1128,17 @@ $("tabsNav").addEventListener("click", e => {
   document.querySelectorAll("section.tab").forEach(s => s.classList.toggle("active", s.id === "tab-"+b.dataset.tab));
   window.scrollTo({top:0});
 });
+function goToTab(tab){
+  document.querySelectorAll("nav.tabs button").forEach(x => x.classList.toggle("active", x.dataset.tab===tab));
+  document.querySelectorAll("section.tab").forEach(s => s.classList.toggle("active", s.id==="tab-"+tab));
+  window.scrollTo({top:0});
+}
+$("btnGuideAll").onclick = () => {
+  const ds = [...document.querySelectorAll("#tab-guide details")];
+  const open = !ds.every(d => d.open);
+  ds.forEach(d => d.open = open);
+  $("btnGuideAll").textContent = open ? "Close all sections" : "Open all sections";
+};
 function goToMembers(filterKey){
   activeFilter = filterKey || "all";
   document.querySelectorAll("nav.tabs button").forEach(x => x.classList.toggle("active", x.dataset.tab==="members"));
@@ -915,7 +1187,8 @@ function renderDash(){
       ["Follow-up flags", count(m=>m.flag==="yes"), "warn", "flag"],
       ["On the Focus 5 list", count(m=>m.focus==="yes"), "gold", "focus"],
       ["Recent converts", count(m=>m.status==="convert"), "teal", "converts"],
-      ["Aging out (35+)", count(m=>agingOutSoon(m)), "warn", "aging"]
+      ["Aging out (35+)", count(m=>agingOutSoon(m)), "warn", "aging"],
+      ["Needs a check-in (90+ days)", count(isStale), "warn", "stale"]
     ]}
   ];
   $("dashCards").innerHTML = cards.map(c => `
@@ -956,7 +1229,8 @@ function renderTable(){
       m.focus==="yes" ? pill("Focus 5","p-gold") : "",
       agingOutSoon(m) ? pill(agedOut(m)?"Aged out (36+)":"Aging out at 35","p-warn") : "",
       m.status==="convert" ? pill("New convert","p-teal") : "",
-      m.status==="friend" ? pill("Friend","p-teal") : ""
+      m.status==="friend" ? pill("Friend","p-teal") : "",
+      isStale(m) ? pill("Check-in due","p-dim") : ""
     ].filter(Boolean).join(" ");
     const act = m.activity==="active" ? pill("Active","p-ok")
       : m.activity==="semi" ? pill("Semi","p-gold")
@@ -1002,7 +1276,8 @@ function renderTable(){
       m.flag==="yes" ? pill("Follow-up","p-warn") : "",
       agingOutSoon(m) ? pill(agedOut(m)?"Aged out (36+)":"Aging out at 35","p-warn") : "",
       m.status==="convert" ? pill("New convert","p-teal") : "",
-      m.status==="friend" ? pill("Friend","p-teal") : ""
+      m.status==="friend" ? pill("Friend","p-teal") : "",
+      isStale(m) ? pill("Check-in due","p-dim") : ""
     ].filter(Boolean).join(" ");
     return `<div class="mcard" onclick="openEdit('${m.id}')">
       <div class="top"><span class="nm">${esc(m.name)}</span><span class="age">${a ?? "—"}</span></div>
@@ -1052,6 +1327,8 @@ $("btnAdd").onclick = () => {
   $("modalTitle").textContent = "Add YSA";
   Object.entries(FIELD_MAP).forEach(([k,id]) => $(id).value = DEFAULTS[k]);
   $("btnDelete").style.display = "none";
+  $("btnChecked").style.display = "none"; $("btnLogFor").style.display = "none";
+  $("mMeta").innerHTML = ""; $("mHist").innerHTML = "";
   openModal();
 };
 window.openEdit = id => {
@@ -1060,6 +1337,12 @@ window.openEdit = id => {
   $("modalTitle").textContent = "Edit — " + (m.name || "");
   Object.entries(FIELD_MAP).forEach(([k,fid]) => $(fid).value = m[k] ?? DEFAULTS[k]);
   $("btnDelete").style.display = "inline-flex";
+  $("btnChecked").style.display = "inline-flex"; $("btnLogFor").style.display = "inline-flex";
+  $("mMeta").innerHTML = (isStale(m) ? `<span class="stale">${esc(checkText(m))} — please confirm this record is current.</span>` : esc(checkText(m)))
+    + (m.createdAt ? ` · Added ${esc(m.createdAt.slice(0,10))}${m.createdBy ? " by "+esc(shortWho(m.createdBy)) : ""}` : "");
+  const hs = historyFor(m);
+  $("mHist").innerHTML = hs.length ? `<h4>Milestones (${hs.length})</h4><ul>${hs.map(h =>
+    `<li><span>${esc(LABELS.histType[h.type]||h.type)}${h.note ? ` <span class="mut">· ${esc(h.note)}</span>` : ""}</span><span class="mut">${esc(h.date||"")}</span></li>`).join("")}</ul>` : "";
   openModal();
 };
 $("btnSave").onclick = async () => {
@@ -1083,6 +1366,22 @@ $("btnSave").onclick = async () => {
     toast("Saved: " + data.name);
     closeModal();
   }catch(e){ toast("Save failed: " + e.message); }
+};
+$("btnChecked").onclick = async () => {
+  if(!editingId) return;
+  if(formState() !== modalSnapshot){ toast("You've made changes — tap Save instead (saving also counts as a check-in)."); return; }
+  const who = auth.currentUser ? auth.currentUser.email : "";
+  try{
+    await db.collection(COL_MEMBERS).doc(editingId).set({reviewedAt: new Date().toISOString(), reviewedBy: who}, {merge:true});
+    toast("Marked as checked."); closeModal();
+  }catch(e){ toast("Save failed: " + e.message); }
+};
+$("btnLogFor").onclick = () => {
+  const m = members.find(x => x.id === editingId); if(!m) return;
+  if(formState() !== modalSnapshot && !confirm("Discard your unsaved changes?")) return;
+  closeModal(); goToTab("history"); resetHistForm();
+  $("histName").value = m.name; histMemberId = m.id;
+  $("histType").focus();
 };
 $("btnDelete").onclick = async () => {
   if(!editingId) return;
@@ -1135,7 +1434,7 @@ function renderReview(){
       `<li onclick="openEdit('${m.id}')"><span><strong>${esc(m.name)}</strong></span><span class="why">${esc(LABELS.mission[m.mission])}</span></li>`).join("")}</ul></div>`;
     if(aging.length) html += `<div class="report"><h3>Aging out — transition plan</h3><ul>${aging.map(nameOnly).join("")}</ul></div>`;
     if(wins.length) html += `<div class="report"><h3>Wins — last 60 days</h3><ul>${wins.map(h =>
-      `<li><span><strong>${esc(h.name)}</strong> — ${esc(LABELS.histType[h.type]||h.type)}</span><span class="why">${esc(h.date||"")}</span></li>`).join("")}</ul></div>`;
+      `<li ${histMember(h) ? `onclick="openEdit('${h.memberId}')"` : ""}><span><strong>${esc(histName(h))}</strong> — ${esc(LABELS.histType[h.type]||h.type)}</span><span class="why">${esc(h.date||"")}</span></li>`).join("")}</ul></div>`;
     html += `<p style="font-size:11.5px;color:var(--cream-dim);margin-top:6px">Held in confidence — Riverton 24th Tongan Ward council use only.</p>`;
     $("reviewBody").innerHTML = html;
     return;
@@ -1169,6 +1468,9 @@ function buildPlanSections(){
     {title:"Needs a calling", items: members.filter(needsCalling).map(m=>({m, why:"No current calling"}))},
     {title:"Aging out — transition plan (35+)", items: members.filter(m=>agingOutSoon(m)).map(m=>({m, why:(agedOut(m)?"Already 36+ — ":"Turns 36 within the year — ")+"plan the hand-off"}))},
     {title:"Recent converts — first-year milestones", items: members.filter(m=>m.status==="convert").map(m=>({m, why:"Next: "+(LABELS.nextOrd[m.nextOrd]||"—")}))},
+    {title:"Needs a check-in — not confirmed in 90+ days", items: members.filter(isStale)
+      .sort((a,b) => String(lastCheckInfo(a).at).localeCompare(String(lastCheckInfo(b).at)))
+      .map(m=>({m, why: checkText(m)}))},
     {title:"Records to resolve", items: members.filter(m=>["pending","moved"].includes(m.records)).map(m=>({m, why: LABELS.records[m.records]}))}
   ];
 }
@@ -1181,13 +1483,23 @@ function renderPlan(){
 }
 
 /* ---------------- history ---------------- */
-let histEditingId = null;
+let histEditingId = null, histMemberId = null;
 $("btnHistAdd").onclick = async () => {
   const name = $("histName").value.trim();
   const date = $("histDate").value || localISO();
   if(!name){ toast("Add a name for the milestone."); return; }
+  // Link to the person's record (by id), not just the typed name
+  let memberId = histMemberId;
+  if(memberId){ const mm = members.find(x => x.id === memberId); if(!mm || norm(mm.name) !== norm(name)) memberId = null; }
+  if(!memberId){
+    const matches = members.filter(m => norm(m.name) === norm(name));
+    if(matches.length === 1) memberId = matches[0].id;
+    else if(matches.length > 1){ toast(`There's more than one ${name} on the record. Open the right person in Members and tap "+ Log milestone".`); return; }
+    else if(!confirm(`${name} isn't on the YSA record. Log the milestone anyway? (It won't be linked to a person.)`)) return;
+  }
   const who = auth.currentUser ? auth.currentUser.email : "";
-  const rec = {name, type: $("histType").value, date, note: $("histNote").value.trim()};
+  const linked = memberId ? members.find(x => x.id === memberId) : null;
+  const rec = {name: linked ? linked.name : name, memberId: memberId || "", type: $("histType").value, date, note: $("histNote").value.trim()};
   try{
     if(histEditingId){
       await db.collection(COL_HISTORY).doc(histEditingId).set({...rec, editedBy: who, editedAt: new Date().toISOString()}, {merge:true});
@@ -1200,22 +1512,22 @@ $("btnHistAdd").onclick = async () => {
   }catch(e){ toast("Save failed: " + e.message); }
 };
 function resetHistForm(){
-  histEditingId = null;
+  histEditingId = null; histMemberId = null;
   $("histName").value = ""; $("histNote").value = ""; $("histDate").value = ""; $("histType").selectedIndex = 0;
   $("btnHistAdd").textContent = "Add to history"; $("btnHistCancel").style.display = "none";
 }
 $("btnHistCancel").onclick = resetHistForm;
 window.editHist = id => {
   const h = history.find(x => x.id === id); if(!h) return;
-  histEditingId = id;
-  $("histName").value = h.name || ""; $("histType").value = h.type || "other";
+  histEditingId = id; histMemberId = h.memberId || null;
+  $("histName").value = histName(h) || ""; $("histType").value = h.type || "other";
   $("histDate").value = h.date || ""; $("histNote").value = h.note || "";
   $("btnHistAdd").textContent = "Save changes"; $("btnHistCancel").style.display = "";
   $("histName").scrollIntoView({behavior:"smooth", block:"center"});
 };
 window.deleteHist = async id => {
   const h = history.find(x => x.id === id); if(!h) return;
-  if(!confirm(`Delete "${h.name} — ${LABELS.histType[h.type]||h.type}" (${h.date||"no date"}) from the log? This can't be undone.`)) return;
+  if(!confirm(`Delete "${histName(h)} — ${LABELS.histType[h.type]||h.type}" (${h.date||"no date"}) from the log? This can't be undone.`)) return;
   try{ await db.collection(COL_HISTORY).doc(id).delete(); if(histEditingId === id) resetHistForm(); toast("Milestone deleted."); }
   catch(e){ toast("Delete failed: " + e.message); }
 };
@@ -1224,7 +1536,18 @@ function quarterKey(dateStr){
   if(isNaN(d)) return null;
   return d.getFullYear() + " Q" + (Math.floor(d.getMonth()/3)+1);
 }
+const linkTried = new Set();
+function linkLegacyHistory(){
+  if(!members.length || !auth.currentUser) return;
+  history.forEach(h => {
+    if("memberId" in h || linkTried.has(h.id)) return;   // "" means deliberately unlinked
+    linkTried.add(h.id);
+    const matches = members.filter(m => norm(m.name) === norm(h.name));
+    if(matches.length === 1) db.collection(COL_HISTORY).doc(h.id).set({memberId: matches[0].id}, {merge:true}).catch(()=>{});
+  });
+}
 function renderHistory(){
+  linkLegacyHistory();
   $("histNames").innerHTML = members.map(m => `<option value="${esc(m.name)}">`).join("");
   // last 6 quarters
   const counts = {};
@@ -1244,7 +1567,7 @@ function renderHistory(){
       <div class="bar-lbl">${q}</div>
     </div>`).join("");
   $("histList").innerHTML = history.length ? history.map(h => `
-    <li><span><strong>${esc(h.name)}</strong> — ${esc(LABELS.histType[h.type]||h.type)}${h.note?` <span class="mut">· ${esc(h.note)}</span>`:""}</span>
+    <li><span><strong ${histMember(h) ? `class="h-name" onclick="openEdit('${h.memberId}')"` : ""}>${esc(histName(h))}</strong>${h.memberId || !members.length ? "" : ` <span class="mut">(not linked)</span>`} — ${esc(LABELS.histType[h.type]||h.type)}${h.note?` <span class="mut">· ${esc(h.note)}</span>`:""}</span>
     <span class="h-right"><span class="mut">${esc(h.date||"")}</span><span class="no-print"><button class="h-act" onclick="editHist('${h.id}')">Edit</button><button class="h-act del" onclick="deleteHist('${h.id}')">Delete</button></span></span></li>`).join("")
     : `<li><span class="mut">No milestones logged yet. Every ordinance, mission call, and return belongs here.</span></li>`;
 }
@@ -1423,6 +1746,7 @@ function renderKpis(){
     ${progRow("Ministering assigned", count(m=>m.ministering==="yes"&&m.records!=="moved"), S, "nomin")}
     ${progRow("Institute enrolled or completed", count(m=>["enrolled","completed"].includes(m.institute)&&m.records!=="moved"), S, "noinst")}
     ${progRow("Active temple recommend", count(m=>recActive(m)&&m.records!=="moved"), S, "expired")}
+    ${progRow("Checked in the last 90 days", count(m=>m.records!=="moved"&&!isStale(m)), S, "stale")}
     ${progRow("Contact info on file", count(m=>(m.phone||m.email)&&m.records!=="moved"), S)}
   </div>`);
   $("kpiCards").innerHTML = cards.join("");
